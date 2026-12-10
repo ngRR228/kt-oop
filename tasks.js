@@ -9,7 +9,7 @@
   Формулировки строк не важны: проверки смотрят на суть (данные на месте,
   ошибка нужного типа), а не на запятые, пробелы и написание слов.
  */
-'use strict';
+"use strict";
 
 // ===================== ЗАДАНИЕ 1 =====================
 // СЕРВИС УВЕДОМЛЕНИЙ. buildMessage(type, data) собирает текст сообщения:
@@ -27,18 +27,21 @@
 // if/switch не писать — только словарь.
 
 const builders = {
-  email: (data) => `Письмо для ${data.to}: ${data.text}`,   // ← пример с data.to и data.text
-  sms: (data) => ``,     // ← напишите любой текст SMS: data.to и data.text
+  email: (data) => `Письмо для ${data.to}: ${data.text}`, // ← пример с data.to и data.text
+  sms: (data) => `SMS для ${data.to} и ${data.text}`, // ← напишите любой текст SMS: data.to и data.text
 };
 
 function registerBuilder(type, fn) {
+  return (builders[type] = fn);
   // ваш код здесь
 }
 
 function buildMessage(type, data) {
-  // ваш код здесь
+  if (!Object.hasOwn(builders, type)) {
+    throw new Error("some error ");
+  }
+  return builders[type](data);
 }
-
 
 // ===================== ЗАДАНИЕ 2 =====================
 // ЧАСТЬ 1. totalAmount(payments) — считает общую сумму платежей.
@@ -61,18 +64,23 @@ function buildMessage(type, data) {
 function totalAmount(payments) {
   let sum = 0;
   // ваш код здесь
+  for (const payment of payments) {
+    sum += payment.amount();
+  }
+  return sum;
 }
 
 class NotificationService {
   constructor(transport) {
     // ваш код здесь
+    this.transport = transport;
   }
 
   notify(text) {
+    return this.transport.send(text);
     // ваш код здесь
   }
 }
-
 
 // ===================== ЗАДАНИЕ 3 =====================
 // ЧАСТЬ 1. ЧАТ СО СТИКЕРАМИ. Chat умеет send(): он вызывает
@@ -97,14 +105,14 @@ class NotificationService {
 class CatSticker {
   // ДАНО. Не менять.
   draw() {
-    return '🐱';
+    return "🐱";
   }
 }
 
 class DogSticker {
   // ДАНО. Не менять.
   draw() {
-    return '🐶';
+    return "🐶";
   }
 }
 
@@ -119,12 +127,14 @@ class Chat {
 class CatChat extends Chat {
   createSticker() {
     // ваш код здесь
+    return new CatSticker();
   }
 }
 
 class DogChat extends Chat {
   createSticker() {
     // ваш код здесь
+    return new DogSticker();
   }
 }
 
@@ -133,46 +143,78 @@ class Logger {
   #logs = [];
 
   static getInstance() {
+    if (this.#instance === null) {
+      this.#instance = new Logger();
+    }
+
+    return this.#instance;
     // ваш код здесь: создать new Logger() только в первый раз, дальше возвращать тот же
   }
 
   log(message) {
+    this.#logs.push(message);
     // ваш код здесь
   }
 
   getLogs() {
+    // const copy = [...this.#logs];
+    return [...this.#logs];
     // ваш код здесь: вернуть копию массива #logs (не сам массив)
   }
 }
 
 class AppError extends Error {
   constructor(message) {
+    super(message);
+    this.name = "AppError";
     // ваш код здесь: super(message) и this.name = 'AppError'
   }
 }
 
 class ValidationError extends AppError {
   constructor(field, message) {
+    super(message);
+    this.field = field;
+    this.name = "ValidationError";
     // ваш код здесь: как в AppError, плюс this.field = field
   }
 }
 
 function parseScore(value) {
+  if (typeof value !== "number" || value < 0 || value > 100) {
+    throw new ValidationError("score", "nah");
+  } else {
+    return value;
+  }
   // ваш код здесь
 }
 
 function runSafely(fn) {
   // ваш код здесь
+  try {
+    return { ok: true, value: fn() };
+  } catch (e) {
+    if (e instanceof ValidationError) {
+      return { ok: false, field: e.field, message: e.message };
+    } else {
+      throw e;
+    }
+  }
 }
-
 
 // ======================================================================
 // ===== Служебный блок: нормализация, проверки и итог. НЕ МЕНЯТЬ. =====
 // ======================================================================
 
-const norm = (s) => String(s).toLowerCase().replace(/[.,!?;:«»"'()]/g, ' ').replace(/\s+/g, ' ').trim();
+const norm = (s) =>
+  String(s)
+    .toLowerCase()
+    .replace(/[.,!?;:«»"'()]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 const has = (text, part) => norm(text).includes(norm(part));
-const show = (v) => JSON.stringify(v, (k, x) => (x === undefined ? 'undefined' : x));
+const show = (v) =>
+  JSON.stringify(v, (k, x) => (x === undefined ? "undefined" : x));
 
 let failed = 0;
 
@@ -196,29 +238,34 @@ function check(title, fn, expected) {
 // ---------- Проверки задания 1 ----------
 
 check(
-  '1. email: в ответе есть и адресат, и текст (формулировка любая)',
+  "1. email: в ответе есть и адресат, и текст (формулировка любая)",
   () => {
-    const text = buildMessage('email', { to: 'Аня', text: 'Привет' });
-    return [typeof text === 'string', has(text, 'Аня'), has(text, 'Привет'), !has(text, 'undefined')];
+    const text = buildMessage("email", { to: "Аня", text: "Привет" });
+    return [
+      typeof text === "string",
+      has(text, "Аня"),
+      has(text, "Привет"),
+      !has(text, "undefined"),
+    ];
   },
   [true, true, true, true],
 );
 
 check(
-  '1. sms: в ответе есть и адресат, и текст',
+  "1. sms: в ответе есть и адресат, и текст",
   () => {
-    const text = buildMessage('sms', { to: 'Борис', text: 'Ок' });
-    return [typeof text === 'string', has(text, 'Борис'), has(text, 'Ок')];
+    const text = buildMessage("sms", { to: "Борис", text: "Ок" });
+    return [typeof text === "string", has(text, "Борис"), has(text, "Ок")];
   },
   [true, true, true],
 );
 
 check(
-  '1. неизвестный тип бросает ошибку (текст ошибки любой)',
+  "1. неизвестный тип бросает ошибку (текст ошибки любой)",
   () => {
     try {
-      buildMessage('fax', { to: 'Аня', text: 'Привет' });
-      return 'не бросила ошибку';
+      buildMessage("fax", { to: "Аня", text: "Привет" });
+      return "не бросила ошибку";
     } catch (e) {
       return e instanceof Error;
     }
@@ -227,33 +274,33 @@ check(
 );
 
 check(
-  '1. новый тип добавляется через registerBuilder',
+  "1. новый тип добавляется через registerBuilder",
   () => {
-    registerBuilder('push', (data) => `Push: ${data.text}`);
-    return has(buildMessage('push', { text: 'Новость' }), 'Новость');
+    registerBuilder("push", (data) => `Push: ${data.text}`);
+    return has(buildMessage("push", { text: "Новость" }), "Новость");
   },
   true,
 );
 
 check(
-  '1. buildMessage возвращает именно то, что вернула функция словаря',
+  "1. buildMessage возвращает именно то, что вернула функция словаря",
   () => {
-    registerBuilder('marker-x', () => 'marker-42');
-    return buildMessage('marker-x');
+    registerBuilder("marker-x", () => "marker-42");
+    return buildMessage("marker-x");
   },
-  'marker-42',
+  "marker-42",
 );
 
 // ---------- Проверки задания 2 ----------
 
 check(
-  '2. totalAmount складывает любые объекты с amount()',
+  "2. totalAmount складывает любые объекты с amount()",
   () => totalAmount([{ amount: () => 100 }, { amount: () => 250 }]),
   350,
 );
 
 check(
-  '2. totalAmount принимает и классы, и объекты',
+  "2. totalAmount принимает и классы, и объекты",
   () => {
     class Card {
       constructor(value) {
@@ -270,32 +317,30 @@ check(
   100,
 );
 
-check(
-  '2. totalAmount пустого списка — 0',
-  () => totalAmount([]),
-  0,
-);
+check("2. totalAmount пустого списка — 0", () => totalAmount([]), 0);
 
 check(
-  '2. notify возвращает то, что вернул send',
+  "2. notify возвращает то, что вернул send",
   () => {
     const service = new NotificationService({ send: (text) => `SMS: ${text}` });
-    return service.notify('Код 1234');
+    return service.notify("Код 1234");
   },
-  'SMS: Код 1234',
+  "SMS: Код 1234",
 );
 
 check(
-  '2. transport можно заменить, класс сервиса не меняется',
+  "2. transport можно заменить, класс сервиса не меняется",
   () => {
-    const service = new NotificationService({ send: (text) => `Email: ${text}` });
-    return service.notify('Отчёт');
+    const service = new NotificationService({
+      send: (text) => `Email: ${text}`,
+    });
+    return service.notify("Отчёт");
   },
-  'Email: Отчёт',
+  "Email: Отчёт",
 );
 
 check(
-  '2. transport пришёл снаружи и сохранён',
+  "2. transport пришёл снаружи и сохранён",
   () => {
     const sender = { send: (text) => text };
     const service = new NotificationService(sender);
@@ -307,25 +352,25 @@ check(
 // ---------- Проверки задания 3 ----------
 
 check(
-  '3. CatChat отправляет кошачий стикер',
+  "3. CatChat отправляет кошачий стикер",
   () => new CatChat().send(),
-  'Стикер: 🐱',
+  "Стикер: 🐱",
 );
 
 check(
-  '3. DogChat отправляет собачий стикер',
+  "3. DogChat отправляет собачий стикер",
   () => new DogChat().send(),
-  'Стикер: 🐶',
+  "Стикер: 🐶",
 );
 
 check(
-  '3. send написан только в Chat, наследники его не трогают',
-  () => Object.hasOwn(DogChat.prototype, 'send'),
+  "3. send написан только в Chat, наследники его не трогают",
+  () => Object.hasOwn(DogChat.prototype, "send"),
   false,
 );
 
 check(
-  '3. Logger — один и тот же объект',
+  "3. Logger — один и тот же объект",
   () => {
     const a = Logger.getInstance();
     return a !== null && a !== undefined && a === Logger.getInstance();
@@ -334,70 +379,78 @@ check(
 );
 
 check(
-  '3. getLogs возвращает копию, а не сам массив',
+  "3. getLogs возвращает копию, а не сам массив",
   () => {
     const live = Logger.getInstance();
     const copy = live.getLogs();
-    copy.push('чужая запись');
-    return live.getLogs().includes('чужая запись');
+    copy.push("чужая запись");
+    return live.getLogs().includes("чужая запись");
   },
   false,
 );
 
 check(
-  '3. log дописывает в общий журнал',
+  "3. log дописывает в общий журнал",
   () => {
     const live = Logger.getInstance();
     const before = live.getLogs().length;
-    live.log('Проверка-лога');
+    live.log("Проверка-лога");
     return live.getLogs().slice(before);
   },
-  ['Проверка-лога'],
+  ["Проверка-лога"],
 );
 
 check(
-  '3. ValidationError — это и ValidationError, и AppError, и Error',
+  "3. ValidationError — это и ValidationError, и AppError, и Error",
   () => {
-    const e = new ValidationError('score', 'тест');
-    return [e instanceof ValidationError, e instanceof AppError, e instanceof Error];
+    const e = new ValidationError("score", "тест");
+    return [
+      e instanceof ValidationError,
+      e instanceof AppError,
+      e instanceof Error,
+    ];
   },
   [true, true, true],
 );
 
 check(
-  '3. у ValidationError заполнены field и name',
+  "3. у ValidationError заполнены field и name",
   () => {
-    const e = new ValidationError('score', 'тест');
+    const e = new ValidationError("score", "тест");
     return [e.field, e.name];
   },
-  ['score', 'ValidationError'],
+  ["score", "ValidationError"],
 );
 
 check(
-  '3. parseScore возвращает число',
+  "3. parseScore возвращает число",
   () => [parseScore(75), parseScore(0), parseScore(100)],
   [75, 0, 100],
 );
 
 check(
-  '3. parseScore(150) бросает ValidationError с полем score',
+  "3. parseScore(150) бросает ValidationError с полем score",
   () => {
     try {
       parseScore(150);
-      return 'не бросила ошибку';
+      return "не бросила ошибку";
     } catch (e) {
-      return [e instanceof ValidationError, e.field, typeof e.message === 'string' && e.message.length > 0];
+      return [
+        e instanceof ValidationError,
+        e.field,
+        typeof e.message === "string" && e.message.length > 0,
+      ];
     }
   },
-  [true, 'score', true],
+  [true, "score", true],
 );
 
 check(
-  '3. parseScore не принимает строку',
+  "3. parseScore не принимает строку",
   () => {
     try {
-      parseScore('75');
-      return 'не бросила ошибку';
+      parseScore("75");
+      return "не бросила ошибку";
     } catch (e) {
       return e instanceof ValidationError;
     }
@@ -405,29 +458,32 @@ check(
   true,
 );
 
-check(
-  '3. runSafely: успех',
-  () => runSafely(() => 42),
-  { ok: true, value: 42 },
-);
+check("3. runSafely: успех", () => runSafely(() => 42), {
+  ok: true,
+  value: 42,
+});
 
 check(
-  '3. runSafely: ValidationError → { ok: false, field, message }',
+  "3. runSafely: ValidationError → { ok: false, field, message }",
   () => {
     const r = runSafely(() => parseScore(200));
-    return [r.ok, r.field, typeof r.message === 'string' && r.message.length > 0];
+    return [
+      r.ok,
+      r.field,
+      typeof r.message === "string" && r.message.length > 0,
+    ];
   },
-  [false, 'score', true],
+  [false, "score", true],
 );
 
 check(
-  '3. runSafely не глотает чужие ошибки',
+  "3. runSafely не глотает чужие ошибки",
   () => {
     try {
       runSafely(() => {
-        throw new TypeError('boom');
+        throw new TypeError("boom");
       });
-      return 'не бросила дальше';
+      return "не бросила дальше";
     } catch (e) {
       return e instanceof TypeError;
     }
@@ -440,4 +496,4 @@ if (failed > 0) {
   console.log(`\nЕсть нерешённые проверки ❌ (${failed})`);
   process.exit(1);
 }
-console.log('\nВсе задания решены ✅');
+console.log("\nВсе задания решены ✅");
